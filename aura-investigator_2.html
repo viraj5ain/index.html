@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🕵️ AURA INVESTIGATION BUREAU</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Space+Mono:wght@400;700&display=swap');
+
+:root {
+  --bg: #0d0d1a;
+  --card: #13132b;
+  --border: #2e2e55;
+  --lime: #c8f135;
+  --pink: #ff5fa0;
+  --purple: #b47cff;
+  --orange: #ff8c42;
+  --cyan: #3de8d0;
+  --yellow: #ffe14d;
+  --red: #ff4f4f;
+  --text: #f0f0ff;
+  --muted: #7070a0;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* animated bg blobs */
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background:
+    radial-gradient(ellipse at 10% 20%, rgba(180,124,255,0.12) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 15%, rgba(255,95,160,0.10) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(61,232,208,0.08) 0%, transparent 55%),
+    radial-gradient(ellipse at 90% 75%, rgba(255,140,66,0.08) 0%, transparent 45%);
+  pointer-events:none; animation: blobShift 8s ease-in-out infinite alternate;
+}
+@keyframes blobShift {
+  from { opacity:0.7; }
+  to   { opacity:1; }
+}
+
+.screen {
+  display:none;
+  width:100%; max-width:460px;
+  padding:16px;
+  animation: popIn 0.45s cubic-bezier(0.34,1.56,0.64,1);
+}
+.screen.active { display:block; }
+
+@keyframes popIn {
+  from { opacity:0; transform:scale(0.9) translateY(20px); }
+  to   { opacity:1; transform:scale(1) translateY(0); }
+}
+
+/* ── PROGRESS DOTS ── */
+.progress {
+  display:flex; justify-content:center; align-items:center; gap:6px;
+  margin-bottom:14px;
+}
+.progress-dot {
+  width:8px; height:8px; border-radius:50%;
+  background:var(--border); transition:all 0.3s;
+}
+.progress-dot.done { background:var(--lime); }
+.progress-dot.active { background:var(--pink); width:22px; border-radius:99px; }
+
+/* ── TOP BADGE ── */
+.badge {
+  display:inline-flex; align-items:center; gap:6px;
+  font-family:'Space Mono',monospace;
+  font-size:9px; letter-spacing:2px; text-transform:uppercase;
+  padding:4px 12px; border-radius:99px; margin-bottom:14px;
+  font-weight:700;
+}
+.badge-lime  { background:rgba(200,241,53,0.12);  color:var(--lime);   border:1px solid rgba(200,241,53,0.3); }
+.badge-pink  { background:rgba(255,95,160,0.12);  color:var(--pink);   border:1px solid rgba(255,95,160,0.3); }
+.badge-purple{ background:rgba(180,124,255,0.12); color:var(--purple); border:1px solid rgba(180,124,255,0.3); }
+.badge-cyan  { background:rgba(61,232,208,0.12);  color:var(--cyan);   border:1px solid rgba(61,232,208,0.3); }
+.badge-orange{ background:rgba(255,140,66,0.12);  color:var(--orange); border:1px solid rgba(255,140,66,0.3); }
+
+/* ── CARD ── */
+.card {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:24px;
+  margin-bottom:12px;
+  position:relative; overflow:hidden;
+}
+.card-glow-pink   { border-color:rgba(255,95,160,0.25); }
+.card-glow-purple { border-color:rgba(180,124,255,0.25); }
+.card-glow-cyan   { border-color:rgba(61,232,208,0.25); }
+.card-glow-lime   { border-color:rgba(200,241,53,0.3); }
+.card-glow-orange { border-color:rgba(255,140,66,0.25); }
+
+.card-corner {
+  position:absolute; top:0; right:0;
+  width:80px; height:80px;
+  border-radius:0 20px 0 80px;
+  opacity:0.15;
+}
+.corner-pink   { background:var(--pink); }
+.corner-purple { background:var(--purple); }
+.corner-cyan   { background:var(--cyan); }
+.corner-lime   { background:var(--lime); }
+
+/* ── TEXT ── */
+h1 { font-size:26px; font-weight:900; line-height:1.2; margin-bottom:6px; }
+h2 { font-size:18px; font-weight:800; margin-bottom:4px; }
+p  { color:var(--muted); font-size:13px; line-height:1.6; margin-bottom:10px; }
+
+.rainbow-text {
+  background: linear-gradient(90deg, var(--pink), var(--purple), var(--cyan), var(--lime));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+/* ── PROFILE CARD ── */
+.profile-row {
+  display:flex; align-items:center; gap:14px; margin-bottom:16px;
+}
+.avatar {
+  width:56px; height:56px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:26px; flex-shrink:0;
+  border:2px solid transparent;
+  background: linear-gradient(var(--card),var(--card)) padding-box,
+              linear-gradient(135deg,var(--pink),var(--purple),var(--cyan)) border-box;
+}
+.avatar-lg {
+  width:64px; height:64px; font-size:30px;
+}
+.id-name { font-size:16px; font-weight:800; }
+.id-role { font-size:11px; font-family:'Space Mono',monospace; color:var(--muted); margin-top:2px; }
+
+/* ── INFO BOX ── */
+.info-box {
+  border-radius:12px; padding:14px; margin-bottom:16px; font-size:13px; line-height:2;
+}
+.info-box-pink   { background:rgba(255,95,160,0.07); border:1px solid rgba(255,95,160,0.18); }
+.info-box-purple { background:rgba(180,124,255,0.07); border:1px solid rgba(180,124,255,0.18); }
+.info-box-lime   { background:rgba(200,241,53,0.06); border:1px solid rgba(200,241,53,0.18); }
+.info-label { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:2px; color:var(--muted); margin-bottom:6px; text-transform:uppercase; }
+
+/* ── BUTTONS ── */
+.btn {
+  width:100%; padding:14px 20px; border:none; border-radius:14px;
+  font-family:'Nunito',sans-serif; font-size:15px; font-weight:800;
+  cursor:pointer; transition:all 0.2s ease; margin-bottom:10px;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.btn:active { transform:scale(0.97); }
+
+.btn-lime   { background:var(--lime);   color:#0a0a0f; }
+.btn-pink   { background:var(--pink);   color:#fff; }
+.btn-purple { background:var(--purple); color:#fff; }
+.btn-cyan   { background:var(--cyan);   color:#0a0a0f; }
+.btn-orange { background:var(--orange); color:#fff; }
+.btn-ghost  { background:transparent; color:var(--text); border:1.5px solid var(--border); }
+
+.btn-lime:hover   { box-shadow:0 6px 24px rgba(200,241,53,0.4); transform:translateY(-2px); }
+.btn-pink:hover   { box-shadow:0 6px 24px rgba(255,95,160,0.4); transform:translateY(-2px); }
+.btn-purple:hover { box-shadow:0 6px 24px rgba(180,124,255,0.35); transform:translateY(-2px); }
+.btn-cyan:hover   { box-shadow:0 6px 24px rgba(61,232,208,0.35); transform:translateY(-2px); }
+.btn-orange:hover { box-shadow:0 6px 24px rgba(255,140,66,0.4); transform:translateY(-2px); }
+
+.btn-row { display:flex; gap:10px; margin-top:4px; }
+.btn-row .btn { margin:0; }
+
+/* reject styling */
+.btn-reject {
+  background:transparent; color:var(--red);
+  border:1.5px solid rgba(255,79,79,0.4);
+  font-family:'Nunito',sans-serif; font-size:15px; font-weight:800;
+  cursor:pointer; padding:14px 20px; border-radius:14px;
+  transition:all 0.2s; flex:1; text-align:center;
+}
+.btn-reject:hover { background:rgba(255,79,79,0.08); transform:translateY(-2px); }
+
+/* ── STAT BARS ── */
+.stat { margin-bottom:14px; }
+.stat-label {
+  display:flex; justify-content:space-between;
+  font-size:11px; margin-bottom:5px;
+  font-family:'Space Mono',monospace;
+}
+.stat-bar { height:8px; background:rgba(255,255,255,0.06); border-radius:99px; overflow:hidden; }
+.stat-fill {
+  height:100%; border-radius:99px; width:0%;
+  transition:width 1s cubic-bezier(0.34,1.56,0.64,1);
+}
+.sf-lime   { background:linear-gradient(90deg,var(--lime),#a0e000); }
+.sf-pink   { background:linear-gradient(90deg,var(--pink),#cc3a7a); }
+.sf-purple { background:linear-gradient(90deg,var(--purple),#7a3aff); }
+.sf-cyan   { background:linear-gradient(90deg,var(--cyan),#00b09b); }
+.sf-orange { background:linear-gradient(90deg,var(--orange),#e05010); }
+
+.stat-val { color:var(--text); font-weight:700; }
+
+/* ── CLUES ── */
+.clue {
+  display:flex; gap:12px; align-items:flex-start;
+  padding:11px 0; border-bottom:1px solid rgba(255,255,255,0.05);
+}
+.clue:last-child { border:none; }
+.clue-icon {
+  font-size:22px; flex-shrink:0; margin-top:1px;
+  width:38px; height:38px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center;
+}
+.ci-pink   { background:rgba(255,95,160,0.12); }
+.ci-purple { background:rgba(180,124,255,0.12); }
+.ci-cyan   { background:rgba(61,232,208,0.12); }
+.ci-orange { background:rgba(255,140,66,0.12); }
+.clue-title { font-size:12px; font-weight:800; color:var(--text); margin-bottom:2px; }
+.clue-desc  { font-size:12px; color:var(--muted); line-height:1.5; }
+
+/* ── STAMP ── */
+.stamp-wrap { text-align:center; padding:8px 0 4px; }
+.stamp {
+  display:inline-block;
+  border:3px solid var(--lime); color:var(--lime);
+  font-family:'Space Mono',monospace;
+  font-size:16px; font-weight:700; letter-spacing:3px;
+  padding:5px 18px; border-radius:4px;
+  transform:rotate(-6deg);
+  text-shadow:0 0 12px rgba(200,241,53,0.5);
+  box-shadow:0 0 16px rgba(200,241,53,0.2);
+}
+
+/* ── FOOD GRID ── */
+.food-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+.food-btn {
+  background:rgba(255,255,255,0.04);
+  border:1.5px solid var(--border);
+  border-radius:14px; padding:18px 10px;
+  text-align:center; cursor:pointer;
+  transition:all 0.25s ease;
+  font-family:'Nunito',sans-serif; color:var(--text);
+}
+.food-btn:hover { transform:scale(1.05); }
+.food-btn.fb-pizza:hover  { border-color:var(--orange); background:rgba(255,140,66,0.1); }
+.food-btn.fb-momos:hover  { border-color:var(--cyan);   background:rgba(61,232,208,0.08); }
+.food-btn.fb-burger:hover { border-color:var(--yellow);  background:rgba(255,225,77,0.1); }
+.food-btn.fb-surprise:hover { border-color:var(--purple);background:rgba(180,124,255,0.1); }
+.food-btn .femoji { font-size:30px; display:block; margin-bottom:6px; }
+.food-btn .flabel { font-size:12px; font-weight:800; }
+.food-btn.full { grid-column:1/-1; }
+
+/* ── DATE PICKER SECTION ── */
+.date-section { margin-top:12px; }
+.date-label-text {
+  font-size:11px; font-family:'Space Mono',monospace;
+  color:var(--muted); letter-spacing:1.5px; text-transform:uppercase;
+  margin-bottom:8px; display:block;
+}
+.date-chips {
+  display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;
+}
+.date-chip {
+  padding:8px 16px; border-radius:99px;
+  font-size:13px; font-weight:700; cursor:pointer;
+  border:1.5px solid var(--border);
+  background:rgba(255,255,255,0.04);
+  color:var(--muted); transition:all 0.2s;
+  font-family:'Nunito',sans-serif;
+}
+.date-chip:hover { border-color:var(--purple); color:var(--purple); }
+.date-chip.selected { background:rgba(180,124,255,0.15); border-color:var(--purple); color:var(--purple); }
+.date-chip.selected-pink { background:rgba(255,95,160,0.15); border-color:var(--pink); color:var(--pink) !important; border-color:var(--pink) !important; }
+
+.custom-date-wrap {
+  display:flex; gap:8px; align-items:center; margin-top:4px;
+}
+.custom-date-input {
+  flex:1; background:rgba(255,255,255,0.05);
+  border:1.5px solid var(--border); border-radius:12px;
+  padding:10px 14px; color:var(--text);
+  font-family:'Nunito',sans-serif; font-size:13px; font-weight:600;
+  outline:none; transition:border-color 0.2s;
+  color-scheme: dark;
+}
+.custom-date-input:focus { border-color:var(--purple); }
+.custom-date-input::-webkit-calendar-picker-indicator { filter:invert(0.7); cursor:pointer; }
+
+/* ── DATE CONFIRMED ── */
+.date-confirmed {
+  display:inline-flex; align-items:center; gap:8px;
+  background:rgba(180,124,255,0.12); border:1px solid rgba(180,124,255,0.3);
+  border-radius:10px; padding:8px 14px; margin-top:6px;
+  font-size:13px; font-weight:700; color:var(--purple);
+}
+
+/* ── VERDICT / RESULT ── */
+.result-box {
+  border-radius:16px; padding:20px; text-align:center; margin-top:12px;
+  background:linear-gradient(135deg, rgba(180,124,255,0.08), rgba(61,232,208,0.08));
+  border:1px solid rgba(180,124,255,0.2);
+}
+.result-emoji { font-size:40px; margin-bottom:8px; }
+.result-title { font-size:16px; font-weight:900; color:var(--purple); margin-bottom:4px; }
+.result-sub   { font-size:12px; color:var(--muted); margin:0; }
+
+/* ── FINAL SCREEN ── */
+.final-glow {
+  text-align:center; padding:8px 0;
+}
+.final-emoji { font-size:52px; margin-bottom:10px; display:block; animation:bounce 0.6s infinite alternate; }
+@keyframes bounce { from{transform:translateY(0);} to{transform:translateY(-8px);} }
+.final-title { font-size:24px; font-weight:900; margin-bottom:6px; }
+.final-sub   { font-size:13px; color:var(--muted); margin:0; line-height:1.7; }
+
+/* ── CONFETTI ── */
+.confetti-piece {
+  position:fixed; top:-10px; border-radius:3px;
+  animation:fall linear forwards;
+  pointer-events:none; z-index:9999;
+}
+@keyframes fall {
+  to { transform:translateY(110vh) rotate(720deg); opacity:0; }
+}
+
+/* ── DIVIDER ── */
+.divider {
+  height:1px; background:var(--border); margin:14px 0;
+}
+
+.hidden { display:none !important; }
+
+.wiggle { animation:wiggle 0.5s ease; }
+@keyframes wiggle {
+  0%,100%{transform:rotate(0);}
+  25%{transform:rotate(-4deg);}
+  75%{transform:rotate(4deg);}
+}
+
+.mono-tag {
+  font-family:'Space Mono',monospace; font-size:10px;
+  color:var(--muted); letter-spacing:1px;
+}
+
+/* ── GLOW ACCENT LINE ── */
+.accent-line {
+  height:3px; border-radius:99px; margin-bottom:16px;
+  background:linear-gradient(90deg, var(--pink), var(--purple), var(--cyan), var(--lime));
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 1 — APPLICATION
+════════════════════════════════════════════════════ -->
+<div class="screen active" id="s1">
+  <div class="progress">
+    <div class="progress-dot active"></div>
+    <div class="progress-dot"></div>
+    <div class="progress-dot"></div>
+    <div class="progress-dot"></div>
+    <div class="progress-dot"></div>
+  </div>
+
+  <div class="badge badge-pink">🔍 aura investigation bureau</div>
+
+  <div class="card card-glow-pink">
+    <div class="card-corner corner-pink"></div>
+    <div class="accent-line"></div>
+
+    <div class="profile-row">
+      <div class="avatar avatar-lg">🕵️</div>
+      <div>
+        <div class="id-name">Food Mission #2</div>
+        <div class="id-role">// CLASSIFIED APPLICATION //</div>
+      </div>
+    </div>
+
+    <h1>Candidate<br><span class="rainbow-text">Review 📋</span></h1>
+    <p>A very important application has landed on Aura's desk. Bureau needs her approval to proceed. No pressure. (Lots of pressure.)</p>
+
+    <div class="info-box info-box-pink">
+      <div class="info-label">Candidate Profile</div>
+      🪪 Designation: <span style="color:var(--pink); font-weight:800;">Aura ka Favourite Investigator™</span><br>
+      📍 Field: Food Intelligence &amp; Momo Ops<br>
+      🎯 Clearance Level: <span style="color:var(--purple); font-weight:700;">Extremely Necessary</span><br>
+      ⚠️ Risk Factor: <span style="color:var(--orange); font-weight:700;">Makes You Smile Too Much</span><br>
+      💼 Qualification: <span style="color:var(--cyan); font-weight:700;">Vibes. Just vibes.</span>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-lime" onclick="go('s2')">✅ APPROVE</button>
+      <button class="btn-reject" onclick="go('s2')">❌ REJECT</button>
+    </div>
+    <p style="text-align:center; font-size:11px; margin-top:6px; margin-bottom:0;">
+      (psst — both do the same thing 😂)
+    </p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 2 — DASHBOARD
+════════════════════════════════════════════════════ -->
+<div class="screen" id="s2">
+  <div class="progress">
+    <div class="progress-dot done"></div>
+    <div class="progress-dot active"></div>
+    <div class="progress-dot"></div>
+    <div class="progress-dot"></div>
+    <div class="progress-dot"></div>
+  </div>
+
+  <div class="badge badge-purple">📊 investigator dashboard</div>
+
+  <div class="card card-glow-purple">
+    <div class="card-corner corner-purple"></div>
+    <div class="accent-line" style="background:linear-gradient(90deg,var(--purple),var(--cyan),var(--pink))"></div>
+
+    <div class="profile-row">
+      <div class="avatar avatar-lg">🧠</div>
+      <div>
+        <div class="id-name">Active Investigator</div>
+        <div class="id-role">STATUS: FULLY OPERATIONAL 🟢</div>
+      </div>
+    </div>
+
+    <h2>Current Designation</h2>
+    <p style="margin-bottom:16px;">
+      Officially: <span style="color:var(--purple); font-weight:800;">Aura ki Favourite Investigator™</span><br>
+      <span style="font-size:12px;">— verified by no one, disputed by no one 🫡</span>
+    </p>
+
+    <div class="stat">
+      <div class="stat-label">
+        <span>🔍 Investigation Skill</span>
+        <span class="stat-val" id="v1">0%</span>
+      </div>
+      <div class="stat-bar"><div class="stat-fill sf-lime" id="b1"></div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">
+        <span>🍕 Food Obsession</span>
+        <span class="stat-val" id="v2">0%</span>
+      </div>
+      <div class="stat-bar"><div class="stat-fill sf-pink" id="b2"></div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">
+        <span>💜 Aura Compatibility</span>
+        <span class="stat-val" id="v3">0%</span>
+      </div>
+      <div class="stat-bar"><div class="stat-fill sf-purple" id="b3"></div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">
+        <span>😂 Annoyance Potential</span>
+        <span class="stat-val" id="v4">0%</span>
+      </div>
+      <div class="stat-bar"><div class="stat-fill sf-orange" id="b4"></div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">
+        <span>✨ Aura Recognition Index</span>
+        <span class="stat-val" id="v5">0%</span>
+      </div>
+      <div class="stat-bar"><div class="stat-fill sf-cyan" id="b5"></div></div>
+    </div>
+  </div>
+
+  <button class="btn btn-purple" onclick="go('s3')">🗂️ Open Case File</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 3 — CASE FILE
+════════════════════════════════════════════════════ -->
+<div class="screen" id="s3">
+  <div class="progress">
+    <div class="progress-dot done"></div>
+    <div class="progress-dot done"></div>
+    <div class="progress-dot active"></div>
+    <div class="progress-dot"></div>
+    <div class="progress-dot"></div>
+  </div>
+
+  <div class="badge badge-cyan">🗂️ case file #002 — classified</div>
+
+  <div class="card card-glow-cyan">
+    <div class="card-corner corner-cyan"></div>
+    <div class="accent-line" style="background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink))"></div>
+
+    <h2>Operation: <span style="color:var(--cyan);">Aura Investigation</span></h2>
+    <p>Field evidence collected over many momo sessions. Bureau presents findings:</p>
+
+    <div class="clue">
+      <div class="clue-icon ci-orange">🍕</div>
+      <div>
+        <div class="clue-title">Exhibit A — The Plate Problem</div>
+        <div class="clue-desc">Subject says "I'm not hungry" then eats 60% of your food. Classified as: adorable crime 🚨</div>
+      </div>
+    </div>
+    <div class="clue">
+      <div class="clue-icon ci-purple">😐</div>
+      <div>
+        <div class="clue-title">Exhibit B — The Face</div>
+        <div class="clue-desc">Resting expression: unreadable. FBI analysts quit mid-case. Bureau officially surrenders. 🏳️</div>
+      </div>
+    </div>
+    <div class="clue">
+      <div class="clue-icon ci-pink">📱</div>
+      <div>
+        <div class="clue-title">Exhibit C — Seen. Online. Quiet.</div>
+        <div class="clue-desc">Active on stories. Tabs: food reels. Inbox: strategically ignored. Vibe: 📵</div>
+      </div>
+    </div>
+    <div class="clue">
+      <div class="clue-icon ci-cyan">🫠</div>
+      <div>
+        <div class="clue-title">Exhibit D — The Laugh Incident</div>
+        <div class="clue-desc">One (1) unprompted laugh directed at field agent. Investigator still not recovered. Evidence: contaminating.</div>
+      </div>
+    </div>
+
+    <div class="stamp-wrap">
+      <div class="stamp">✓ APPROVED</div>
+    </div>
+  </div>
+
+  <button class="btn btn-cyan" onclick="go('s4')" style="color:#0a0a0f;">🎯 Final Mission</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 4 — FOOD MISSION + DATE
+════════════════════════════════════════════════════ -->
+<div class="screen" id="s4">
+  <div class="progress">
+    <div class="progress-dot done"></div>
+    <div class="progress-dot done"></div>
+    <div class="progress-dot done"></div>
+    <div class="progress-dot active"></div>
+    <div class="progress-dot"></div>
+  </div>
+
+  <div class="badge badge-orange">🎯 food mission selector</div>
+
+  <div class="card card-glow-orange">
+    <div class="accent-line" style="background:linear-gradient(90deg,var(--orange),var(--pink),var(--purple))"></div>
+
+    <h2>🍽️ Choose the Mission</h2>
+    <p>Field agent needs intel. Aura's stomach cannot wait (it can, but we won't tell her that).</p>
+
+    <!-- Food options -->
+    <div id="food-choice">
+      <div class="food-grid">
+        <button class="food-btn fb-pizza" onclick="pick('pizza')">
+          <span class="femoji">🍕</span>
+          <span class="flabel">Pizza Run</span>
+        </button>
+        <button class="food-btn fb-momos" onclick="pick('momos')">
+          <span class="femoji">🥟</span>
+          <span class="flabel">Momos Mission</span>
+        </button>
+        <button class="food-btn fb-burger" onclick="pick('burger')">
+          <span class="femoji">🍔</span>
+          <span class="flabel">Burger Op</span>
+        </button>
+        <button class="food-btn fb-surprise" onclick="pick('surprise')">
+          <span class="femoji">🎲</span>
+          <span class="flabel">Random (Risky 💀)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Food result -->
+    <div id="food-result" class="hidden result-box">
+      <div class="result-emoji" id="result-emoji">🤔</div>
+      <div class="result-title" id="result-title">Loading...</div>
+      <p class="result-sub" id="result-sub">...</p>
+    </div>
+
+    <!-- Date picker — shown after food chosen -->
+    <div id="date-section" class="hidden date-section">
+      <div class="divider"></div>
+      <span class="date-label-text">📅 select the mission date</span>
+      <div class="date-chips" id="date-chips">
+        <div class="date-chip" onclick="selectDate('today', this)">Today 🔥</div>
+        <div class="date-chip" onclick="selectDate('tomorrow', this)">Tomorrow</div>
+        <div class="date-chip" onclick="selectDate('thisweek', this)">This Week</div>
+        <div class="date-chip" onclick="selectDate('custom', this)">Pick Date 🗓️</div>
+      </div>
+      <div class="custom-date-wrap hidden" id="custom-wrap">
+        <input type="date" class="custom-date-input" id="custom-date" oninput="customDatePicked()">
+      </div>
+      <div class="hidden" id="date-confirmed-box"></div>
+    </div>
+
+    <!-- Approve buttons — shown after date chosen -->
+    <div id="approve-row" class="hidden" style="margin-top:12px;">
+      <div class="btn-row">
+        <button class="btn btn-lime" style="margin:0;" onclick="finalApprove()">✅ Both Approve</button>
+        <button class="btn btn-pink" style="margin:0;" onclick="finalApprove()">✅ Aura Approves</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 5 — FINAL VERDICT
+════════════════════════════════════════════════════ -->
+<div class="screen" id="s5">
+  <div class="progress">
+    <div class="progress-dot done"></div>
+    <div class="progress-dot done"></div>
+    <div class="progress-dot done"></div>
+    <div class="progress-dot done"></div>
+    <div class="progress-dot active"></div>
+  </div>
+
+  <div class="card card-glow-lime" style="text-align:center; padding:32px 24px;">
+    <div class="accent-line"></div>
+    <div class="final-glow">
+      <span class="final-emoji">🕵️‍♀️</span>
+      <div class="final-title rainbow-text">Mission Complete!</div>
+      <div class="divider"></div>
+      <p style="font-size:15px; font-weight:700; color:var(--text); margin-bottom:6px;">
+        Final Decision:
+      </p>
+      <div style="font-size:22px; font-weight:900; color:var(--lime); margin-bottom:8px;" id="final-summary">
+        Aura ka 😂
+      </div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:16px;">
+        As always. As it should be.<br>
+        The bureau has spoken. Case closed. 📁
+      </p>
+
+      <div class="info-box info-box-lime" style="text-align:left; margin-bottom:0;">
+        <div class="info-label">Mission Briefing</div>
+        <span id="final-food-line" style="font-weight:700; color:var(--text);">Food: TBD</span><br>
+        <span id="final-date-line" style="color:var(--lime); font-weight:700;">Date: TBD</span><br>
+        Investigator: <span style="color:var(--pink); font-weight:700;">Aura ka Favourite™</span><br>
+        Status: <span style="color:var(--cyan); font-weight:700;">✅ APPROVED BY BUREAU</span>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-ghost" onclick="restart()" style="font-size:13px;">🔄 Start Over</button>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────
+let chosenFood = null;
+let chosenDate = null;
+
+// ─── NAV ─────────────────────────────────────────────────
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  el.classList.add('active');
+  if (id === 's2') setTimeout(animateStats, 250);
+}
+
+// ─── STATS ───────────────────────────────────────────────
+const stats = [
+  { id:'b1', val:'v1', target:94 },
+  { id:'b2', val:'v2', target:100 },
+  { id:'b3', val:'v3', target:87 },
+  { id:'b4', val:'v4', target:62 },
+  { id:'b5', val:'v5', target:78 },
+];
+
+function animateStats() {
+  stats.forEach(({ id, val, target }, i) => {
+    setTimeout(() => {
+      const bar = document.getElementById(id);
+      const lbl = document.getElementById(val);
+      bar.style.width = target + '%';
+      let cur = 0;
+      const iv = setInterval(() => {
+        cur = Math.min(cur + 2, target);
+        lbl.textContent = cur + '%';
+        if (cur >= target) clearInterval(iv);
+      }, 14);
+    }, i * 120);
+  });
+}
+
+// ─── FOOD PICK ───────────────────────────────────────────
+const foodData = {
+  pizza:    { emoji:'🍕', title:'Pizza Op — Green Light 🟢', sub:'Cheese pull intensity: MAXIMUM. Aura\'s verdict pending... (it\'s yes, we know it\'s yes).' },
+  momos:    { emoji:'🥟', title:'Momo Mission — Authorised 🥢', sub:'Sauce ratio TBD. Spice level: whatever Aura points at without explanation.' },
+  burger:   { emoji:'🍔', title:'Burger Protocol — Activated 🔥', sub:'Patty options to be negotiated. Aura gets the bigger half. Non-negotiable.' },
+  surprise: { emoji:'🎲', title:'Surprise Protocol — ENGAGED 😬', sub:'Unknown destination. Classified vibes. Aura will either love it or stare silently. Both acceptable.' },
+};
+
+function pick(choice) {
+  chosenFood = choice;
+  document.getElementById('food-choice').classList.add('hidden');
+  const d = foodData[choice];
+  document.getElementById('result-emoji').textContent = d.emoji;
+  document.getElementById('result-title').textContent = d.title;
+  document.getElementById('result-sub').textContent   = d.sub;
+  document.getElementById('food-result').classList.remove('hidden');
+  document.getElementById('date-section').classList.remove('hidden');
+}
+
+// ─── DATE PICK ───────────────────────────────────────────
+function selectDate(val, el) {
+  chosenDate = null;
+  document.querySelectorAll('.date-chip').forEach(c => {
+    c.classList.remove('selected','selected-pink');
+  });
+
+  const customWrap = document.getElementById('custom-wrap');
+  const confirmedBox = document.getElementById('date-confirmed-box');
+  confirmedBox.classList.add('hidden');
+  confirmedBox.innerHTML = '';
+
+  if (val === 'custom') {
+    el.classList.add('selected');
+    customWrap.classList.remove('hidden');
+    document.getElementById('custom-date').value = '';
+    return;
+  }
+
+  customWrap.classList.add('hidden');
+  el.classList.add('selected-pink');
+
+  const labels = {
+    today:    'Tonight 🔥',
+    tomorrow: 'Tomorrow 📅',
+    thisweek: 'This Week 🗓️',
+  };
+  chosenDate = labels[val];
+  showDateConfirmed(chosenDate, confirmedBox);
+}
+
+function customDatePicked() {
+  const val = document.getElementById('custom-date').value;
+  if (!val) return;
+  const d = new Date(val + 'T00:00:00');
+  const opts = { weekday:'short', day:'numeric', month:'long' };
+  chosenDate = d.toLocaleDateString('en-IN', opts) + ' 🗓️';
+  const confirmedBox = document.getElementById('date-confirmed-box');
+  document.querySelectorAll('.date-chip').forEach(c => {
+    if (c.textContent.includes('Pick Date')) c.classList.add('selected-pink');
+  });
+  showDateConfirmed(chosenDate, confirmedBox);
+}
+
+function showDateConfirmed(label, box) {
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div class="date-confirmed">
+      📅 Mission Date: <strong>${label}</strong>
+    </div>`;
+  document.getElementById('approve-row').classList.remove('hidden');
+  setTimeout(() => {
+    document.getElementById('approve-row').scrollIntoView({ behavior:'smooth', block:'nearest' });
+  }, 150);
+}
+
+// ─── FINAL ───────────────────────────────────────────────
+function finalApprove() {
+  const foodLabels = {
+    pizza:'🍕 Pizza Run', momos:'🥟 Momos Mission',
+    burger:'🍔 Burger Op', surprise:'🎲 Surprise Destination',
+  };
+  document.getElementById('final-food-line').textContent = 'Food: ' + (foodLabels[chosenFood] || 'TBD');
+  document.getElementById('final-date-line').textContent = 'Date: ' + (chosenDate || 'Soon™');
+  go('s5');
+  setTimeout(launchConfetti, 100);
+}
+
+// ─── CONFETTI ────────────────────────────────────────────
+function launchConfetti() {
+  const colors = ['#c8f135','#ff5fa0','#b47cff','#3de8d0','#ff8c42','#ffe14d'];
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.style.cssText = `
+        left:${Math.random()*100}vw;
+        width:${6+Math.random()*8}px;
+        height:${6+Math.random()*8}px;
+        background:${colors[Math.floor(Math.random()*colors.length)]};
+        animation-duration:${1.2+Math.random()*1.5}s;
+        animation-delay:${Math.random()*0.8}s;
+        border-radius:${Math.random()>0.5?'50%':'3px'};
+      `;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }, i * 30);
+  }
+}
+
+// ─── RESTART ─────────────────────────────────────────────
+function restart() {
+  chosenFood = null; chosenDate = null;
+  document.getElementById('food-choice').classList.remove('hidden');
+  document.getElementById('food-result').classList.add('hidden');
+  document.getElementById('date-section').classList.add('hidden');
+  document.getElementById('approve-row').classList.add('hidden');
+  document.getElementById('custom-wrap').classList.add('hidden');
+  document.getElementById('date-confirmed-box').classList.add('hidden');
+  document.getElementById('date-confirmed-box').innerHTML = '';
+  document.querySelectorAll('.date-chip').forEach(c => c.classList.remove('selected','selected-pink'));
+  stats.forEach(({ id, val }) => {
+    document.getElementById(id).style.width = '0%';
+    document.getElementById(val).textContent = '0%';
+  });
+  go('s1');
+}
+</script>
+</body>
+</html>
